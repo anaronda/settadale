@@ -1,5 +1,5 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orari</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>SETTADAŁE</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{--bg:var(--tg-theme-bg-color,#fff);--fg:var(--tg-theme-text-color,#17232b);--box:var(--tg-theme-secondary-bg-color,#eef2f4);--ac:var(--tg-theme-button-color,#0b6e75);--at:var(--tg-theme-button-text-color,#fff)}
 body{margin:0;padding:10px 10px 70px;background:var(--bg);color:var(--fg);font:15px system-ui}
@@ -13,13 +13,14 @@ td:first-child{position:sticky;left:0;background:var(--bg)}th{position:sticky;to
 input[type=checkbox]{width:22px;height:22px}
 dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:12px}
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
-</style><body><div id="a"></div><button id="save">Salvare</button><dialog id="c"></dialog>
+</style><body><h2>SETTADAŁE</h2><div id="a"></div><button id="save">Salvare</button><dialog id="c"></dialog>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],A={'':'Nessuna',FE:'Ferie',PE:'Permesso',MA:'Malattia'};
-let D,view='mese',cur,dirty=new Set;
+let D,view='mese',cur,dirty=new Set,S,changed=false;
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(x=>x!=null));return e}
 const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls});
-function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:D.o[0],sf:D.o[1],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
+const usual=n=>D.o.filter(x=>x[0]<=D.m+'-'+String(n).padStart(2,0)).pop();
+function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:usual(n)[1],sf:usual(n)[2],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
 function upd(o,k,val){o[k]=val;dirty.add(cur);draw()}
 function box(o,k,label,day){return el('label',{},el('input',{type:'checkbox',checked:!!o[k],onchange:e=>{o[k]=+e.target.checked;dirty.add(day||cur);draw()}}),' '+label)}
 function field(o,k,label,type,day){return el('label',{},label+' ',el('input',{type,value:o[k]||'',step:'any',style:type=='number'?'width:70px':'',oninput:e=>{o[k]=type=='number'?+e.target.value:e.target.value;dirty.add(day||cur)}}))}
@@ -37,7 +38,8 @@ function dial(o,k,label){const c=$('c');let h=null,m=0;
 const name=n=>new Date(D.m+'-'+String(n).padStart(2,0)+'T12:00').toLocaleDateString('it',{weekday:'short',day:'numeric'});
 const days=()=>Array.from({length:new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate()},(_,i)=>i+1);
 function draw(){const a=$('a'),keep=$('t'),sx=keep?keep.scrollLeft:0,sy=keep?keep.scrollTop:0,open=$('dt')?.open;
- a.replaceChildren(row(btn('Mese',()=>{view='mese';draw()},view=='mese'?'on':''),btn('Tabella veloce',()=>{view='tab';draw()},view=='tab'?'on':''),el('b',{textContent:D.m})));
+ a.replaceChildren(row(btn('Mese',()=>{view='mese';draw()},view=='mese'?'on':''),btn('Tabella veloce',()=>{view='tab';draw()},view=='tab'?'on':''),btn('Impostazioni',()=>{view='imp';draw()},view=='imp'?'on':''),el('b',{textContent:D.m})));
+ if(view=='imp')return settings(a);
  if(view=='mese'){a.append(el('p',{textContent:D.tot}));for(const n of days()){const g=D.d[n],c=D.c[n];
    const txt=g?[g.a&&A[g.a],g.i&&g.i+'-'+g.f,c&&c,g.r&&'Rep. '+g.x.length,g.b.map(j=>R[j]).join(', '),g.n].filter(Boolean).join(' | '):'';
    a.append(btn(name(n)+'  '+txt+(dirty.has(n)?' *':''),()=>{cur=n;view='day';draw()},'g'+(/sab|dom/.test(name(n))?' w':'')))}}
@@ -46,7 +48,7 @@ function draw(){const a=$('a'),keep=$('t'),sx=keep?keep.scrollLeft:0,sy=keep?kee
    t.append(el('tr',{},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);dirty.add(n)}}))),el('td',{},field(g,'ka','','number',n)),el('td',{},field(g,'kn','','number',n)),el('td',{},sel(g,'a',A,n))))}
   a.append(el('div',{className:'t',id:'t'},t));$('t').scrollTo(sx,sy)}
  else{const g=rec(cur);
-  a.append(el('h3',{textContent:name(cur)}),row(clock(g,'i','Inizio'),clock(g,'f','Fine'),btn('Orario solito',()=>{g.i=D.o[0];upd(g,'f',D.o[1])})),
+  a.append(el('h3',{textContent:name(cur)}),row(clock(g,'i','Inizio'),clock(g,'f','Fine'),btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),
    el('details',{id:'dt',open},el('summary',{textContent:'Pausa e spostamento orario'}),row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),
    row('Straordinario tipo',sel(g,'t',{11:'PD11',12:'PD12',13:'PD13'})),row('Assenza',sel(g,'a',A),g.a=='PE'||g.a=='MA'?field(g,'ah','Ore (0 = giornata)','number'):null),
    el('textarea',{placeholder:'Note',value:g.n,oninput:e=>{g.n=e.target.value;dirty.add(cur)}}),row(box(g,'r','Reperibile')),
@@ -54,7 +56,15 @@ function draw(){const a=$('a'),keep=$('t'),sx=keep?keep.scrollLeft:0,sy=keep?kee
   if(g.r){a.append(el('h3',{textContent:'Interventi'}));g.x.forEach((x,j)=>a.append(row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);dirty.add(cur);draw()})),el('textarea',{placeholder:'Note intervento',value:x[2],oninput:e=>{x[2]=e.target.value;dirty.add(cur)}})));
    a.append(btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']])))}}
  }
-$('save').onclick=()=>{if(!dirty.size)return tg.showAlert('Nessuna modifica.');
+function settings(a){const s=S||(S={...D.s,tariffe:[...D.s.tariffe],dal:new Date().toLocaleDateString('sv')});
+ const inp=(o,k,label,type)=>row(el('label',{},label+' ',el('input',{type,value:o[k],step:'any',style:type=='number'?'width:80px':'',oninput:e=>{o[k]=type=='number'?+e.target.value:e.target.value;changed=true}})));
+ a.append(inp(s,'dal','Valide dal','date'),inp(s,'inizio','Orario: inizio','time'),inp(s,'fine','Orario: fine','time'),inp(s,'pausa','Durata pausa','time'),inp(s,'n_inizio','Notte: dalle','time'),inp(s,'n_fine','Notte: alle','time'),
+  ...R.map((t,j)=>inp(s.tariffe,j,t+' €','number')),inp(s,'km_aut','Km aut. €','number'),inp(s,'km_non','Km non aut. €','number'),inp(s,'ferie','Giorni di ferie annui','number'),
+  row(el('label',{},el('input',{type:'checkbox',checked:!!s.weekend,onchange:e=>{s.weekend=+e.target.checked;changed=true}}),' Sabato e domenica: tutto straordinario')))}
+$('save').onclick=()=>{
+ if(view=='imp'){if(!changed)return tg.showAlert('Nessuna modifica.');
+  if(dirty.size)return tg.showAlert('Ci sono giorni non salvati: salvarli prima, da un’altra scheda.');
+  return tg.sendData(JSON.stringify({m:D.m,s:S}))}if(!dirty.size)return tg.showAlert('Nessuna modifica.');
  const s=JSON.stringify({m:D.m,g:Object.fromEntries([...dirty].map(n=>[n,D.d[n]]))});
  if(new Blob([s]).size>4096)return tg.showAlert('Troppi dati in un invio: annullare alcune spunte o salvare meno giorni alla volta.');
  tg.sendData(s)};
