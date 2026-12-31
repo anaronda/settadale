@@ -10,10 +10,11 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.on{background:var(--bl);color:#fff}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tiles b,.tag{padding:6px 8px;border-radius:8px;background:var(--box)}
 .tag{display:inline-block;padding:2px 7px;font-size:13px}.gr{color:var(--gr)}.re{color:var(--re)}.or{background:#f08c0033!important;border-color:var(--or)!important}.bl{background:#1c7ed633!important}
- .day{display:grid;grid-template-columns:repeat(12,1fr);width:100%;margin:8px 0;padding:0;background:var(--box);overflow:hidden;text-align:center;font-size:13px}
-.day>span{grid-column:span 3;min-height:28px;line-height:28px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #8883}
-.day>.w6{grid-column:span 6}.day>.w4{grid-column:span 4}.day>.w12{grid-column:span 12}
-.day>.note{line-height:18px;height:36px;white-space:normal;text-align:left;padding:2px 6px;border:0}
+ .day{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;width:100%;margin:6px 0;padding:10px;background:var(--box);text-align:left;font-size:14px}
+.day>span{grid-column:span 3;min-height:22px;white-space:nowrap;overflow:hidden}
+.day>.w4{grid-column:span 4}.day>.w6{grid-column:span 6}.day>.w12{grid-column:span 12}.day>.dx{text-align:right}.day>.b{font-weight:bold}
+.day i{font-style:normal;display:inline-block;padding:1px 6px;border-radius:6px;font-size:12px}.blu{background:var(--bl);color:#fff}.ar{background:var(--or);color:#fff}.az{background:#1c7ed640}
+.day>.note{min-height:0;max-height:36px;white-space:normal;font-size:13px;opacity:.75}
 .fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}
 h3{margin:16px 0 4px;border-bottom:2px solid var(--line)}textarea{width:100%;box-sizing:border-box}
 details{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}summary{font-weight:bold}
@@ -49,18 +50,22 @@ const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
 const last=()=>new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate(),days=()=>Array.from({length:last()},(_,i)=>i+1);
 function card(n){const g=D.d[n],c=dirty.has(n)?null:D.c[n],today=iso(n)==new Date().toLocaleDateString('sv');
  const b=el('button',{className:'day'+(fest(n)?' fest':'')+(today?' today':''),onclick:()=>go('day',n)});
- const cell=(t,cls='')=>b.append(el('span',{className:cls,textContent:t||''}));
+ const cell=(t,cls='',chip='')=>b.append(el('span',{className:cls},chip&&t?el('i',{className:chip,textContent:t}):t||''));
  const a=g&&g.a?AB[g.a]+(g.a=='PE'&&g.ah?' '+hm(Math.round(g.ah*60)):''):'',ore=g&&g.i?g.i+' – '+g.f:'';
- cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6');cell(a&&g.a=='PE'&&g.ah&&ore?ore+' · '+a:a||ore,'w6'+(a?' bl':''));
+ cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b');cell(a&&g.a=='PE'&&g.ah&&ore?ore+' · '+a:a||ore,'w6 dx b',a?'az':'');
  const saldo=c?c[1]-c[2]:0,p12=c?c[3]:0,p13=c&&g.t==13?c[1]-p12:0;
- cell(dirty.has(n)?'da salvare':c&&c[0]?hm(c[0])+' ore':'','w4');cell(saldo?(saldo>0?'+':'−')+hm(Math.abs(saldo)):'','w4 '+(saldo>0?'gr':'re'));
- cell([p13&&'PD13',p12&&'PD12'].filter(Boolean).join(' · '),'w4');
- cell(g&&g.r?'REPERIBILE'+(g.x.length?' ('+g.x.length+')':''):'','w6'+(g&&g.r?' or':''));
- cell(g?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6');
- ['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'].forEach((t,j)=>cell(g&&g.b.includes(j)?t:''));
- cell(g?[g.ka&&g.ka+' km aut',g.kn&&g.kn+' non aut'].filter(Boolean).join(' · '):'');
- cell(g&&g.n,'w12 note');return b}
+ cell(dirty.has(n)?'da salvare':c&&c[0]?hm(c[0])+' ore':'','w4 b');cell(saldo?(saldo>0?'+':'−')+hm(Math.abs(saldo)):'','w4 b '+(saldo>0?'gr':'re'));
+ cell([p13&&'PD13',p12&&'PD12'].filter(Boolean).join(' · '),'w4 dx');
+ cell(g&&g.r?'REPERIBILE'+(g.x.length?' ('+g.x.length+')':''):'','w6','ar');
+ cell(g?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx');
+ ['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'].forEach((t,j)=>cell(g&&g.b.includes(j)?t:'','','blu'));
+ cell(g?[g.ka&&g.ka+' km aut',g.kn&&g.kn+' non aut'].filter(Boolean).join(' · '):'','dx');
+ if(g&&g.n)cell(g.n,'w12 note');return b}
 function fold(id,title,cls,...kids){return el('details',{className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
+function fasce(g){const l=g.p12||(g.p12=g.p2i?[[g.p2i,g.p2f]]:[]);
+ return fold('s','Straordinario: PD13'+(l.length?' + PD12 ('+l.length+')':''),'',el('small',{textContent:'Tutto PD13, tranne le fasce PD12 indicate qui.'}),
+  ...l.map((x,j)=>row(clock(x,0,'PD12 dalle'),clock(x,1,'alle'),btn('Togliere',()=>{l.splice(j,1);mark(cur);draw()}))),
+  btn('Aggiungere fascia PD12',()=>upd(g,'p12',[...l,['','']])))}
 function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTop:0,y=scrollY;
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren(view=='mese'?row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))):row(btn('‹ Indietro',()=>go('mese'))));
@@ -74,7 +79,8 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
   a.append(row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
    el('h3',{textContent:'Orario'}),row(clock(g,'i','Inizio'),clock(g,'f','Fine'),btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),
    fold('p','Pausa e spostamento orario','',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),
-   fold('s','Straordinario: PD13'+(g.p2i?' + PD12':''),'',el('small',{textContent:'Tutto PD13, tranne la fascia PD12 indicata qui.'}),row(clock(g,'p2i','PD12 dalle'),clock(g,'p2f','alle'))),row('Assenza',sel(g,'a',A),g.a=='PE'?el('label',{},'Durata (vuota = giornata) ',el('input',{type:'time',value:g.ah?hm(Math.round(g.ah*60)).padStart(5,'0'):'',oninput:e=>{const[x,y]=e.target.value.split(':');g.ah=x?+x+y/60:0;mark(cur)}})):null),
+   fasce(g),
+   row('Assenza',sel(g,'a',A),g.a=='PE'?el('label',{},'Durata (vuota = giornata) ',el('input',{type:'time',value:g.ah?hm(Math.round(g.ah*60)).padStart(5,'0'):'',oninput:e=>{const[x,y]=e.target.value.split(':');g.ah=x?+x+y/60:0;mark(cur)}})):null),
    el('h3',{textContent:'Note'}),note(g,'n','Note'),row(box(g,'r','Reperibile')),
    fold('b','Rimborsi: '+(g.b.map(j=>R[j]).join(', ')||'nessuno'),'',row(...R.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.'))));
   if(g.r)a.append(fold('r','Reperibilità: '+g.x.length+' interventi','or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);mark(cur);draw()})),note(x,2,'Note intervento'))),btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']]))));
