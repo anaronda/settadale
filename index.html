@@ -15,6 +15,9 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 .day>.w4{grid-column:span 4}.day>.w6{grid-column:span 6}.day>.w12{grid-column:span 12}.day>.dx{text-align:right}.day>.b{font-weight:bold}
 .day i{font-style:normal;display:inline-block;padding:1px 6px;border-radius:6px;font-size:12px}.blu{background:var(--bl);color:#fff}.ar{background:var(--or);color:#fff}.az{background:#1c7ed640}
 .day>.note{min-height:0;max-height:36px;white-space:normal;font-size:13px;opacity:.75}
+ .day>.km i{display:table;margin-bottom:2px}.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.g4 button{font-size:12px;padding:8px 2px}
+.mod{border-color:var(--or);background:#f08c0033}#res{display:flex;gap:14px;font-weight:bold;margin:8px 0}
 .fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}
 h3{margin:16px 0 4px;border-bottom:2px solid var(--line)}textarea{width:100%;box-sizing:border-box}
 details{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}summary{font-weight:bold}
@@ -27,78 +30,99 @@ dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
 </style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
-const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],A={'':'Nessuna',FE:'FE ferie',PE:'FA permessi',MA:'M malattia'},AB={FE:'FE',PE:'FA',MA:'M'};
+const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'Non selezionato',FE:'FE',PE:'FA',MA:'M',AL:'Altro'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(x=>x!=null&&x!==false));return e}
-const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls}),tag=(t,cls='')=>el('span',{className:'tag '+cls,textContent:t});
-const pad=n=>String(n).padStart(2,'0'),iso=n=>D.m+'-'+pad(n),hm=m=>Math.floor(m/60)+':'+pad(m%60);
+const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls});
+const pad=n=>String(n).padStart(2,'0'),iso=n=>D.m+'-'+pad(n),hm=m=>Math.floor(m/60)+':'+pad(m%60),mi=s=>{const[h,m]=s.split(':');return h*60+ +m};
+const oggi=()=>new Date().toLocaleDateString('sv');
 const payload=()=>{const p={m:D.m};if(dirty.size)p.g=Object.fromEntries([...dirty].map(n=>[n,D.d[n]]));if(changed)p.s=S;return JSON.stringify(p)};
 const used=()=>new Blob([payload()]).size/4096;
 function badge(){const k=dirty.size+(changed?1:0),u=used(),n=$('n');n.textContent=k;n.className=!k?'':u>1?'over':u>=.9?'bad':u>=.7?'warn':'';k?tg.enableClosingConfirmation():tg.disableClosingConfirmation()}
 function mark(n){dirty.add(+n);badge()}
 const usual=n=>D.o.filter(x=>x[0]<=iso(n)).pop();
+const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
+const intera=g=>g.a&&!(g.a=='PE'&&g.ah);
+// stesse regole di calc() in bot.py
+function calc(n,g){const no={l:0,st:0,ass:[],p12:0};if(intera(g)||!g.i||!g.f)return no;
+ const[,oi,of,pa,fl,we]=usual(n),pausa=mi(pa),s=mi(g.i),e=s+(mi(g.f)-s+1440)%1440;if(e==s)return no;
+ const l=e-s-(g.p?pausa:0),dow=new Date(iso(n)+'T12:00').getDay();let st,ass=[];
+ if(we&&(dow%6==0||D.h[n]))st=l;else{const a=mi(g.s?g.si:oi);let b=mi(g.s?g.sf:of);if(b<a)b+=1440;
+  if(s>a)ass.push({k:'i',x:a,y:Math.min(s,b)});if(e<b)ass.push({k:'f',x:Math.max(e,a),y:b});ass.forEach(z=>z.m=z.y-z.x);
+  const togli=v=>{for(let j=ass.length-1;j>=0;j--){const t=Math.min(v,ass[j].m);ass[j].m-=t;v-=t}return v};
+  st=Math.max(0,a-s)+Math.max(0,e-b)+togli(g.p?0:pausa);if(fl)st=togli(st);
+  ass=ass.filter(z=>z.m).map(z=>({...z,t:(g.q||{})[z.k]||'FA'}))}
+ const fasce=g.p12||(g.p2i?[[g.p2i,g.p2f]]:[]),p12=g.t==13?Math.min(st,fasce.reduce((v,[i,f])=>v+(i&&f?(mi(f)-mi(i)+1440)%1440:0),0)):0;
+ return{l,st,ass,p12}}
+const pd=(g,c)=>[g.t==13&&c.st>c.p12&&'PD13',c.p12&&'PD12'].filter(Boolean).join(' · ');
 function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:usual(n)[1],sf:usual(n)[2],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
 function upd(o,k,val){o[k]=val;mark(cur);draw()}
 function go(v,n){view=v;if(n)cur=n;draw();scrollTo(0,0)}
 function box(o,k,label){return el('label',{},el('input',{type:'checkbox',checked:!!o[k],onchange:e=>upd(o,k,+e.target.checked)}),' '+label)}
 function num(o,k,label,day){return el('label',{},label+' ',el('input',{type:'number',value:o[k]||'',step:'any',style:'width:60px',oninput:e=>{o[k]=+e.target.value;mark(day||cur)}}))}
-function sel(o,k,opts,day){const s=el('select',{onchange:e=>{o[k]=k=='t'?+e.target.value:e.target.value;mark(day||cur);draw()}},...Object.entries(opts).map(([v,t])=>el('option',{value:v,textContent:t})));s.value=o[k];return s}
-const note=(o,k,t)=>el('textarea',{placeholder:t,value:o[k],oninput:e=>{o[k]=e.target.value;mark(cur)}});
-const clock=(o,k,label)=>el('label',{},label+' ',el('input',{type:'time',value:o[k]||'',oninput:e=>{o[k]=e.target.value;mark(cur)}}));
+function sel(o,k,opts,done){const s=el('select',{onchange:e=>{o[k]=e.target.value;done()}},...Object.entries(opts).map(([v,t])=>el('option',{value:v,textContent:t})));s.value=o[k];return s}
+const text=(o,k,t,tag='textarea')=>el(tag,{placeholder:t,value:o[k]||'',oninput:e=>{o[k]=e.target.value;mark(cur)}});
+const clock=(o,k,label)=>el('label',{},label+' ',el('input',{type:'time',value:o[k]||'',oninput:e=>{o[k]=e.target.value;mark(cur);live()}}));
 const name=n=>new Date(iso(n)+'T12:00').toLocaleDateString('it',{weekday:'short',day:'numeric'}).toUpperCase();
-const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
 const last=()=>new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate(),days=()=>Array.from({length:last()},(_,i)=>i+1);
-function card(n){const g=D.d[n],c=dirty.has(n)?null:D.c[n],today=iso(n)==new Date().toLocaleDateString('sv');
- const b=el('button',{className:'day'+(fest(n)?' fest':'')+(today?' today':''),onclick:()=>go('day',n)});
+function card(n){const g=D.d[n],c=g?calc(n,g):null,full=g&&intera(g);
+ const b=el('button',{className:'day'+(fest(n)?' fest':'')+(iso(n)==oggi()?' today':''),onclick:()=>go('day',n)});
  const cell=(t,cls='',chip='')=>b.append(el('span',{className:cls},chip&&t?el('i',{className:chip,textContent:t}):t||''));
- const a=g&&g.a?AB[g.a]+(g.a=='PE'&&g.ah?' '+hm(Math.round(g.ah*60)):''):'',ore=g&&g.i?g.i+' – '+g.f:'';
- cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b');cell(a&&g.a=='PE'&&g.ah&&ore?ore+' · '+a:a||ore,'w6 dx b',a?'az':'');
- const saldo=c?c[1]-c[2]:0,p12=c?c[3]:0,p13=c&&g.t==13?c[1]-p12:0;
- cell(dirty.has(n)?'da salvare':c&&c[0]?hm(c[0])+' ore':'','w4 b');cell(saldo?(saldo>0?'+':'−')+hm(Math.abs(saldo)):'','w4 b '+(saldo>0?'gr':'re'));
- cell([p13&&'PD13',p12&&'PD12'].filter(Boolean).join(' · '),'w4 dx');
+ const tipo=full?(g.a=='AL'?g.at||'Altro':A[g.a]):c?c.ass.map(z=>z.t+' '+hm(z.m)).join(' · '):'',ore=g&&g.i&&!full?g.i+' – '+g.f:'';
+ cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b');cell([ore,tipo].filter(Boolean).join(' · '),'w6 dx b',tipo?'az':'');
+ cell(c&&c.l?hm(c.l)+' ore':'','w4 b');const m=c?c.ass.reduce((v,z)=>v+z.m,0):0;
+ b.append(el('span',{className:'w4 b'},c&&c.st?el('span',{className:'gr',textContent:'+'+hm(c.st)+' '}):'',m?el('span',{className:'re',textContent:'−'+hm(m)}):''));
+ cell(c?pd(g,c):'','w4 dx');
  cell(g&&g.r?'REPERIBILE'+(g.x.length?' ('+g.x.length+')':''):'','w6','ar');
- cell(g?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx');
- ['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'].forEach((t,j)=>cell(g&&g.b.includes(j)?t:'','','blu'));
- cell(g?[g.ka&&g.ka+' km aut',g.kn&&g.kn+' non aut'].filter(Boolean).join(' · '):'','dx');
+ cell(g&&!full?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx');
+ RB.forEach((t,j)=>cell(g&&g.b.includes(j)?t:'','','blu'));
+ b.append(el('span',{className:'km'},...(g?[g.ka&&g.ka+' km-aut',g.kn&&g.kn+' km-non']:[]).filter(Boolean).map(t=>el('i',{className:'blu',textContent:t}))));
  if(g&&g.n)cell(g.n,'w12 note');return b}
-function fold(id,title,cls,...kids){return el('details',{className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
+function fold(id,title,cls,...kids){return el('details',{id:'f'+id,className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
+function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c.ass.reduce((v,z)=>v+z.m,0);
+ r.replaceChildren(el('span',{textContent:c.l?hm(c.l)+' ore':''}),el('span',{className:'gr',textContent:c.st?'+'+hm(c.st):''}),el('span',{className:'re',textContent:m?'−'+hm(m):''}),el('span',{textContent:pd(g,c)}));
+ $('ass').replaceChildren(...c.ass.map(z=>{const q=g.q||{},o={v:['FA','VM'].includes(z.t)?z.t:'Altro'},set=v=>{g.q={...g.q,[z.k]:v};mark(cur)};
+  return row(el('span',{textContent:`Assente ${hm(z.x)}–${hm(z.y%1440)} (${hm(z.m)})`}),sel(o,'v',{FA:'FA',VM:'VM',Altro:'Altro'},()=>{set(o.v);live()}),
+   o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k],oninput:e=>set(e.target.value||'Altro')}))}))}
 function fasce(g){const l=g.p12||(g.p12=g.p2i?[[g.p2i,g.p2f]]:[]);
- return fold('s','Straordinario: PD13'+(l.length?' + PD12 ('+l.length+')':''),'',el('small',{textContent:'Tutto PD13, tranne le fasce PD12 indicate qui.'}),
+ return fold('s','Straordinario: PD13'+(l.length?' + PD12 ('+l.length+')':''),l.length?'mod':'',el('small',{textContent:'Tutto PD13, tranne le fasce PD12 indicate qui.'}),
   ...l.map((x,j)=>row(clock(x,0,'PD12 dalle'),clock(x,1,'alle'),btn('Togliere',()=>{l.splice(j,1);mark(cur);draw()}))),
   btn('Aggiungere fascia PD12',()=>upd(g,'p12',[...l,['','']])))}
+function day(a){const g=rec(cur),full=intera(g);
+ a.append(row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
+  el('h3',{className:'tit'},'ORARIO',sel(g,'a',A,()=>{g.ah=0;mark(cur);draw()})),g.a=='AL'&&row(text(g,'at','Tipo di assenza','input')));
+ if(!full)a.append(row(clock(g,'i','Inizio'),clock(g,'f','Fine')),row(btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),el('div',{id:'res'}),el('div',{id:'ass'}),
+  fold('p',`Pausa: ${g.p?'sì':'no'} · Spostamento: ${g.s?'sì':'no'}`,!g.p||g.s?'mod':'',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),fasce(g));
+ a.append(el('h3',{textContent:'NOTE'}),text(g,'n','Note'),el('h3',{textContent:'RIMBORSI'}),
+  el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')),row(box(g,'r','Reperibile')));
+ if(g.r)a.append(fold('r','Reperibilità: '+g.x.length+' interventi','or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);mark(cur);draw()})),text(x,2,'Note intervento'))),btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']]))));
+ live()}
 function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTop:0,y=scrollY;
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
- a.replaceChildren(view=='mese'?row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))):row(btn('‹ Indietro',()=>go('mese'))));
- if(view=='mese')a.append(el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'or':/^(PD|Straord)/.test(x)?'gr':/^Mancanti/.test(x)?'re':''}))),...days().map(card));
+ a.replaceChildren();
+ if(view=='mese')a.append(row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))),
+  el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'or':/^(PD|Straord)/.test(x)?'gr':''}))),...days().map(card));
  else if(view=='imp')settings(a);
  else if(view=='tab'){const t=el('table',{},el('tr',{},...['Giorno',...R,'Km aut.','Km non aut.','Assenza'].map(x=>el('th',{textContent:x}))));
   for(const n of days()){const g=rec(n);
-   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),el('td',{},num(g,'ka','',n)),el('td',{},num(g,'kn','',n)),el('td',{},sel(g,'a',A,n))))}
+   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),el('td',{},num(g,'ka','',n)),el('td',{},num(g,'kn','',n)),el('td',{},sel(g,'a',A,()=>{g.ah=0;mark(n)}))))}
   a.append(el('div',{className:'t',id:'t'},t));$('t').scrollTo(sx,sy)}
- else{const g=rec(cur);
-  a.append(row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
-   el('h3',{textContent:'Orario'}),row(clock(g,'i','Inizio'),clock(g,'f','Fine'),btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),
-   fold('p','Pausa e spostamento orario','',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),
-   fasce(g),
-   row('Assenza',sel(g,'a',A),g.a=='PE'?el('label',{},'Durata (vuota = giornata) ',el('input',{type:'time',value:g.ah?hm(Math.round(g.ah*60)).padStart(5,'0'):'',oninput:e=>{const[x,y]=e.target.value.split(':');g.ah=x?+x+y/60:0;mark(cur)}})):null),
-   el('h3',{textContent:'Note'}),note(g,'n','Note'),row(box(g,'r','Reperibile')),
-   fold('b','Rimborsi: '+(g.b.map(j=>R[j]).join(', ')||'nessuno'),'',row(...R.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.'))));
-  if(g.r)a.append(fold('r','Reperibilità: '+g.x.length+' interventi','or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);mark(cur);draw()})),note(x,2,'Note intervento'))),btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']]))));
- }
+ else day(a);
  if(view!='tab')scrollTo(0,y);badge()}
 function settings(a){const s={...D.s,...S};
  const set=(k,v)=>{(S||(S={dal:oggi()}))[k]=v;changed=true;badge()};
  const inp=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:s[k],step:'any',style:type=='number'?'width:80px':'',oninput:e=>set(k,type=='number'?+e.target.value:e.target.value)})));
- a.append(inp('inizio','Orario: inizio','time'),inp('fine','Orario: fine','time'),inp('pausa','Durata pausa','time'),inp('n_inizio','Notte: dalle','time'),inp('n_fine','Notte: alle','time'),
+ const flag=(k,label)=>row(el('label',{},el('input',{type:'checkbox',checked:!!s[k],onchange:e=>set(k,+e.target.checked)}),' '+label));
+ a.append(inp('inizio','Orario: inizio','time'),inp('fine','Orario: fine','time'),flag('fless','Orario flessibile'),inp('pausa','Durata pausa','time'),inp('n_inizio','Notte: dalle','time'),inp('n_fine','Notte: alle','time'),
   ...R.map((t,j)=>inp('t'+j,t+' €')),inp('km_aut','Km aut. €'),inp('km_non','Km non aut. €'),inp('ferie','Ferie annue (giorni)'),inp('perm_gg','Permessi annui (giorni)'),inp('giorno','Durata di un giorno','time'),inp('pd13_max','PD13 massimo (ore/anno)'),
-  inp('patrono','Santo patrono (GG/MM)','text'),inp('prom','Promemoria alle (vuoto = spento)','time'),
-  row(el('label',{},el('input',{type:'checkbox',checked:!!s.weekend,onchange:e=>set('weekend',+e.target.checked)}),' Sabato, domenica e festivi: tutto straordinario')),
+  inp('patrono','Santo patrono (GG/MM)','text'),inp('prom','Promemoria alle (vuoto = spento)','time'),flag('weekend','Sabato, domenica e festivi: tutto straordinario'),
   el('h3',{textContent:'Applica le modifiche dal giorno'}),el('input',{type:'date',value:S?S.dal:oggi(),oninput:e=>{(S||(S={})).dal=e.target.value}}))}
-const oggi=()=>new Date().toLocaleDateString('sv');
 $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna modifica.');
  if(used()>1)return tg.showAlert('Troppi dati per un solo invio: annullare le ultime modifiche (per esempio note lunghe), salvare e poi ripeterle.');
  tg.sendData(payload())};
 (async()=>{try{const q=new URLSearchParams(location.hash.slice(1)).get('d'),bin=Uint8Array.from(atob(q.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
- D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());tg.ready();tg.expand();tg.BackButton.onClick(()=>{go('mese')});draw()}
+ D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+ for(const g of Object.values(D.d))if(g.a=='PE'&&g.ah){g.a='';g.ah=0}
+ tg.ready();tg.expand();tg.BackButton.onClick(()=>go('mese'));draw()}
  catch(e){$('a').textContent='Aprire la pagina dal pulsante del bot su Telegram. Se è già così, aggiornare bot.py.';$('save').remove()}})();
 </script>
