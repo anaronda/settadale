@@ -10,8 +10,11 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.on{background:var(--bl);color:#fff}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tiles b,.tag{padding:6px 8px;border-radius:8px;background:var(--box)}
 .tag{display:inline-block;padding:2px 7px;font-size:13px}.gr{color:var(--gr)}.re{color:var(--re)}.or{background:#f08c0033!important;border-color:var(--or)!important}.bl{background:#1c7ed633!important}
-.day{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;background:var(--box)}.day>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:2px 0}
-.fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}small{opacity:.75}
+ .day{display:grid;grid-template-columns:repeat(12,1fr);width:100%;margin:8px 0;padding:0;background:var(--box);overflow:hidden;text-align:center;font-size:13px}
+.day>span{grid-column:span 3;min-height:28px;line-height:28px;white-space:nowrap;overflow:hidden;border-bottom:1px solid #8883}
+.day>.w6{grid-column:span 6}.day>.w4{grid-column:span 4}.day>.w12{grid-column:span 12}
+.day>.note{line-height:18px;height:36px;white-space:normal;text-align:left;padding:2px 6px;border:0}
+.fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}
 h3{margin:16px 0 4px;border-bottom:2px solid var(--line)}textarea{width:100%;box-sizing:border-box}
 details{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}summary{font-weight:bold}
 .t{overflow:auto;height:calc(100vh - 130px)}table{border-collapse:separate;border-spacing:0}
@@ -21,7 +24,7 @@ th{position:sticky;top:0;background:var(--box);z-index:2}td:first-child{position
 tr:focus-within td{border-bottom:3px solid var(--bl)}input[type=checkbox]{width:22px;height:22px}
 dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:12px}
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
-</style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div><dialog id="c"></dialog>
+</style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],A={'':'Nessuna',FE:'FE ferie',PE:'FA permessi',MA:'M malattia'},AB={FE:'FE',PE:'FA',MA:'M'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
@@ -40,32 +43,28 @@ function box(o,k,label){return el('label',{},el('input',{type:'checkbox',checked
 function num(o,k,label,day){return el('label',{},label+' ',el('input',{type:'number',value:o[k]||'',step:'any',style:'width:60px',oninput:e=>{o[k]=+e.target.value;mark(day||cur)}}))}
 function sel(o,k,opts,day){const s=el('select',{onchange:e=>{o[k]=k=='t'?+e.target.value:e.target.value;mark(day||cur);draw()}},...Object.entries(opts).map(([v,t])=>el('option',{value:v,textContent:t})));s.value=o[k];return s}
 const note=(o,k,t)=>el('textarea',{placeholder:t,value:o[k],oninput:e=>{o[k]=e.target.value;mark(cur)}});
-const clock=(o,k,label)=>btn(label+' '+(o[k]||'--:--'),()=>dial(o,k,label));
-function dial(o,k,label){const c=$('c');let h=null;
- const at=(v,i,r,f)=>{const b=btn(v,f);b.style.left=112+r*Math.sin(i*Math.PI/6)+'px';b.style.top=112-r*Math.cos(i*Math.PI/6)+'px';return b};
- const set=v=>{c.close();upd(o,k,v)};
- const show=()=>{const d=el('div',{id:'dial'});
-  for(let i=0;i<12;i++)if(h===null){const a=i||12,z=i?i+12:0;d.append(at(a,i,112,()=>{h=a;show()}),at(z,i,72,()=>{h=z;show()}))}
-  else d.append(at(pad(i*5),i,112,()=>set(pad(h)+':'+pad(i*5))));
-  c.replaceChildren(el('b',{textContent:label+(h===null?': ora':': minuti (ore '+h+')')}),d,row(el('input',{type:'time',value:o[k],onchange:e=>set(e.target.value)}),btn('Vuoto',()=>set('')),btn('Chiudere',()=>c.close())))};
- show();c.showModal()}
+const clock=(o,k,label)=>el('label',{},label+' ',el('input',{type:'time',value:o[k]||'',oninput:e=>{o[k]=e.target.value;mark(cur)}}));
 const name=n=>new Date(iso(n)+'T12:00').toLocaleDateString('it',{weekday:'short',day:'numeric'}).toUpperCase();
-const fest=n=>D.h.includes(n)||new Date(iso(n)+'T12:00').getDay()==0;
+const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
 const last=()=>new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate(),days=()=>Array.from({length:last()},(_,i)=>i+1);
-function card(n){const g=D.d[n],c=D.c[n],today=iso(n)==new Date().toLocaleDateString('sv');
+function card(n){const g=D.d[n],c=dirty.has(n)?null:D.c[n],today=iso(n)==new Date().toLocaleDateString('sv');
  const b=el('button',{className:'day'+(fest(n)?' fest':'')+(today?' today':''),onclick:()=>go('day',n)});
- b.append(el('div',{},el('b',{textContent:name(n)}),el('b',{textContent:g&&g.i?g.i+' – '+g.f:''})));
- if(!g)return b;
- const l=el('div',{},g.a&&tag(AB[g.a]+(g.ah?' '+g.ah+'h':''),'bl'),g.r&&tag('Reperibile '+(g.x.length||''),'or'));
- if(dirty.has(n))l.append(tag('da salvare'));
- else if(c)l.append(el('b',{textContent:hm(c[0])+' ore'}),c[1]?el('b',{className:'gr',textContent:'+'+hm(c[1])}):'',c[2]?el('b',{className:'re',textContent:'−'+hm(c[2])}):'');
- b.append(l,el('div',{},...g.b.map(j=>tag(R[j])),g.ka+g.kn?tag(g.ka+g.kn+' km'):null));
- if(g.n)b.append(el('small',{textContent:g.n}));return b}
+ const cell=(t,cls='')=>b.append(el('span',{className:cls,textContent:t||''}));
+ const a=g&&g.a?AB[g.a]+(g.a=='PE'&&g.ah?' '+hm(Math.round(g.ah*60)):''):'',ore=g&&g.i?g.i+' – '+g.f:'';
+ cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6');cell(a&&g.a=='PE'&&g.ah&&ore?ore+' · '+a:a||ore,'w6'+(a?' bl':''));
+ const saldo=c?c[1]-c[2]:0,p12=c?c[3]:0,p13=c&&g.t==13?c[1]-p12:0;
+ cell(dirty.has(n)?'da salvare':c&&c[0]?hm(c[0])+' ore':'','w4');cell(saldo?(saldo>0?'+':'−')+hm(Math.abs(saldo)):'','w4 '+(saldo>0?'gr':'re'));
+ cell([p13&&'PD13',p12&&'PD12'].filter(Boolean).join(' · '),'w4');
+ cell(g&&g.r?'REPERIBILE'+(g.x.length?' ('+g.x.length+')':''):'','w6'+(g&&g.r?' or':''));
+ cell(g?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6');
+ ['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'].forEach((t,j)=>cell(g&&g.b.includes(j)?t:''));
+ cell(g?[g.ka&&g.ka+' km aut',g.kn&&g.kn+' non aut'].filter(Boolean).join(' · '):'');
+ cell(g&&g.n,'w12 note');return b}
 function fold(id,title,cls,...kids){return el('details',{className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
 function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTop:0,y=scrollY;
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren(view=='mese'?row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))):row(btn('‹ Indietro',()=>go('mese'))));
- if(view=='mese')a.append(el('div',{className:'tiles'},...D.tot.split(', ').map(x=>el('b',{textContent:x,className:/^PD/.test(x)?'gr':/^recupero/.test(x)?'re':''}))),...days().map(card));
+ if(view=='mese')a.append(el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'or':/^(PD|Straord)/.test(x)?'gr':/^Mancanti/.test(x)?'re':''}))),...days().map(card));
  else if(view=='imp')settings(a);
  else if(view=='tab'){const t=el('table',{},el('tr',{},...['Giorno',...R,'Km aut.','Km non aut.','Assenza'].map(x=>el('th',{textContent:x}))));
   for(const n of days()){const g=rec(n);
@@ -75,22 +74,25 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
   a.append(row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
    el('h3',{textContent:'Orario'}),row(clock(g,'i','Inizio'),clock(g,'f','Fine'),btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),
    fold('p','Pausa e spostamento orario','',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),
-   row('Straordinario tipo',sel(g,'t',{11:'PD11',12:'PD12',13:'PD13'})),row('Assenza',sel(g,'a',A),g.a=='PE'||g.a=='MA'?num(g,'ah','Ore (0 = giornata)'):null),
+   fold('s','Straordinario: PD13'+(g.p2i?' + PD12':''),'',el('small',{textContent:'Tutto PD13, tranne la fascia PD12 indicata qui.'}),row(clock(g,'p2i','PD12 dalle'),clock(g,'p2f','alle'))),row('Assenza',sel(g,'a',A),g.a=='PE'?el('label',{},'Durata (vuota = giornata) ',el('input',{type:'time',value:g.ah?hm(Math.round(g.ah*60)).padStart(5,'0'):'',oninput:e=>{const[x,y]=e.target.value.split(':');g.ah=x?+x+y/60:0;mark(cur)}})):null),
    el('h3',{textContent:'Note'}),note(g,'n','Note'),row(box(g,'r','Reperibile')),
    fold('b','Rimborsi: '+(g.b.map(j=>R[j]).join(', ')||'nessuno'),'',row(...R.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.'))));
   if(g.r)a.append(fold('r','Reperibilità: '+g.x.length+' interventi','or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);mark(cur);draw()})),note(x,2,'Note intervento'))),btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']]))));
  }
  if(view!='tab')scrollTo(0,y);badge()}
-function settings(a){const s=S||(S={...D.s,tariffe:[...D.s.tariffe],dal:new Date().toLocaleDateString('sv')});
- const set=(o,k,v)=>{o[k]=v;changed=true;badge()};
- const inp=(o,k,label,type)=>row(el('label',{},label+' ',el('input',{type,value:o[k],step:'any',style:type=='number'?'width:80px':'',oninput:e=>set(o,k,type=='number'?+e.target.value:e.target.value)})));
- a.append(inp(s,'dal','Valide dal','date'),inp(s,'inizio','Orario: inizio','time'),inp(s,'fine','Orario: fine','time'),inp(s,'pausa','Durata pausa','time'),inp(s,'n_inizio','Notte: dalle','time'),inp(s,'n_fine','Notte: alle','time'),
-  ...R.map((t,j)=>inp(s.tariffe,j,t+' €','number')),inp(s,'km_aut','Km aut. €','number'),inp(s,'km_non','Km non aut. €','number'),inp(s,'ferie','Giorni di ferie annui','number'),inp(s,'patrono','Santo patrono (GG/MM)','text'),
-  row(el('label',{},el('input',{type:'checkbox',checked:!!s.weekend,onchange:e=>set(s,'weekend',+e.target.checked)}),' Sabato, domenica e festivi: tutto straordinario')))}
+function settings(a){const s={...D.s,...S};
+ const set=(k,v)=>{(S||(S={dal:oggi()}))[k]=v;changed=true;badge()};
+ const inp=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:s[k],step:'any',style:type=='number'?'width:80px':'',oninput:e=>set(k,type=='number'?+e.target.value:e.target.value)})));
+ a.append(inp('inizio','Orario: inizio','time'),inp('fine','Orario: fine','time'),inp('pausa','Durata pausa','time'),inp('n_inizio','Notte: dalle','time'),inp('n_fine','Notte: alle','time'),
+  ...R.map((t,j)=>inp('t'+j,t+' €')),inp('km_aut','Km aut. €'),inp('km_non','Km non aut. €'),inp('ferie','Ferie annue (giorni)'),inp('perm_gg','Permessi annui (giorni)'),inp('giorno','Durata di un giorno','time'),inp('pd13_max','PD13 massimo (ore/anno)'),
+  inp('patrono','Santo patrono (GG/MM)','text'),inp('prom','Promemoria alle (vuoto = spento)','time'),
+  row(el('label',{},el('input',{type:'checkbox',checked:!!s.weekend,onchange:e=>set('weekend',+e.target.checked)}),' Sabato, domenica e festivi: tutto straordinario')),
+  el('h3',{textContent:'Applica le modifiche dal giorno'}),el('input',{type:'date',value:S?S.dal:oggi(),oninput:e=>{(S||(S={})).dal=e.target.value}}))}
+const oggi=()=>new Date().toLocaleDateString('sv');
 $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna modifica.');
  if(used()>1)return tg.showAlert('Troppi dati per un solo invio: annullare le ultime modifiche (per esempio note lunghe), salvare e poi ripeterle.');
  tg.sendData(payload())};
 (async()=>{try{const q=new URLSearchParams(location.hash.slice(1)).get('d'),bin=Uint8Array.from(atob(q.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
- D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());tg.ready();tg.expand();tg.BackButton.onClick(()=>{$('c').open?$('c').close():go('mese')});draw()}
+ D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());tg.ready();tg.expand();tg.BackButton.onClick(()=>{go('mese')});draw()}
  catch(e){$('a').textContent='Aprire la pagina dal pulsante del bot su Telegram. Se è già così, aggiornare bot.py.';$('save').remove()}})();
 </script>
