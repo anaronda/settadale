@@ -21,7 +21,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 .fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}
 h3{margin:16px 0 4px;border-bottom:2px solid var(--line)}textarea{width:100%;box-sizing:border-box}
 details{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}summary{font-weight:bold}
-.t{overflow:auto;height:calc(100vh - 130px)}table{border-collapse:separate;border-spacing:0}
+.t{overflow:auto;height:calc(100vh - 230px)}table{border-collapse:separate;border-spacing:0}
 td,th{padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;white-space:nowrap;background:var(--bg)}
 tr:nth-child(odd) td{background:var(--box)}tr.fest td{background:linear-gradient(#e0313140,#e0313140),var(--bg)!important}
 th{position:sticky;top:0;background:var(--box);z-index:2}td:first-child{position:sticky;left:0;z-index:1;font-weight:bold}th:first-child{left:0;z-index:3}
@@ -30,7 +30,7 @@ dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
 </style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
-const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'Non selezionato',FE:'FE',PE:'FA',MA:'M',AL:'Altro'};
+const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'--assenze',FE:'FE',PE:'FA',MA:'M',RC:'RC',AL:'Altro'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(x=>x!=null&&x!==false));return e}
 const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls});
@@ -44,17 +44,26 @@ const usual=n=>D.o.filter(x=>x[0]<=iso(n)).pop();
 const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
 const intera=g=>g.a&&!(g.a=='PE'&&g.ah);
 // stesse regole di calc() in bot.py
-function calc(n,g){const no={l:0,st:0,ass:[],p12:0};if(intera(g)||!g.i||!g.f)return no;
- const[,oi,of,pa,fl,we]=usual(n),pausa=mi(pa),s=mi(g.i),e=s+(mi(g.f)-s+1440)%1440;if(e==s)return no;
- const l=e-s-(g.p?pausa:0),dow=new Date(iso(n)+'T12:00').getDay();let st,ass=[];
- if(we&&(dow%6==0||D.h[n]))st=l;else{const a=mi(g.s?g.si:oi);let b=mi(g.s?g.sf:of);if(b<a)b+=1440;
-  if(s>a)ass.push({k:'i',x:a,y:Math.min(s,b)});if(e<b)ass.push({k:'f',x:Math.max(e,a),y:b});ass.forEach(z=>z.m=z.y-z.x);
-  const togli=v=>{for(let j=ass.length-1;j>=0;j--){const t=Math.min(v,ass[j].m);ass[j].m-=t;v-=t}return v};
-  st=Math.max(0,a-s)+Math.max(0,e-b)+togli(g.p?0:pausa);if(fl)st=togli(st);
-  ass=ass.filter(z=>z.m).map(z=>({...z,t:(g.q||{})[z.k]||'FA'}))}
- const fasce=g.p12||(g.p2i?[[g.p2i,g.p2f]]:[]),p12=g.t==13?Math.min(st,fasce.reduce((v,[i,f])=>v+(i&&f?(mi(f)-mi(i)+1440)%1440:0),0)):0;
- return{l,st,ass,p12}}
-const pd=(g,c)=>[g.t==13&&c.st>c.p12&&'PD13',c.p12&&'PD12'].filter(Boolean).join(' · ');
+const comune=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c)),dur=(i,f)=>i&&f?(mi(f)-mi(i)+1440)%1440:0;
+function calc(n,g){const[,oi,of,pa,fl,we]=usual(n);let l=0,st=0,ass=[],s=0,e=0,a=0,b=0;
+ if(!intera(g)&&dur(g.i,g.f)){const pausa=mi(pa),dow=new Date(iso(n)+'T12:00').getDay();s=mi(g.i);e=s+dur(g.i,g.f);l=e-s-(g.p?pausa:0);
+  if(we&&(dow%6==0||D.h[n]))st=l;else{a=mi(g.s?g.si:oi);b=mi(g.s?g.sf:of);if(b<a)b+=1440;
+   if(s>a)ass.push({k:'i',x:a,y:Math.min(s,b)});if(e<b)ass.push({k:'f',x:Math.max(e,a),y:b});ass.forEach(z=>z.m=z.y-z.x);
+   const togli=v=>{for(let j=ass.length-1;j>=0;j--){const t=Math.min(v,ass[j].m);ass[j].m-=t;v-=t}return v};
+   st=Math.max(0,a-s)+Math.max(0,e-b)+togli(g.p?0:pausa);if(fl)st=togli(st);
+   ass=ass.filter(z=>z.m).map(z=>({...z,t:(g.q||{})[z.k]||'FA'}))}}
+ const pd={11:0,12:0,13:st};
+ for(const[i,f,,k]of g.x){if(!dur(i,f))continue;const u=mi(i),v=u+dur(i,f),dentro=comune(u,v,s,e),fuori=v-u-dentro;
+  const cambia=k!=13?Math.min(pd[13],Math.max(0,dentro-comune(Math.max(u,s),Math.min(v,e),a,b))):0;
+  pd[13]-=cambia;pd[k]+=cambia+fuori;st+=fuori;l+=fuori}
+ return{l,st,ass,pd}}
+const pd=c=>Object.keys(c.pd).filter(k=>c.pd[k]).map(k=>'PD'+k).join(' · ');
+function pulisci(g){if(!intera(g))return;Object.assign(g,{i:'',f:'',s:0,p:1,q:{}});if(!g.x.length)Object.assign(g,{b:[],ka:0,kn:0})}
+const pieno=g=>g&&(g.i||g.b.length||g.ka||g.kn);
+function chiedi(serve,msg,si){serve?tg.showConfirm(msg,ok=>ok?si():draw()):si()}
+function assenza(n,code,testo){const g=rec(n);Object.assign(g,{a:code,ah:0});if(code=='AL'&&testo!=null)g.at=testo;pulisci(g);mark(n)}
+function scegli(n,code){chiedi(code&&pieno(rec(n)),'Cancellare orari e rimborsi del giorno? Gli interventi restano.',()=>{assenza(n,code);draw()})}
+function assSel(n){const o={v:rec(n).a};return sel(o,'v',A,()=>scegli(n,o.v))}
 function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:usual(n)[1],sf:usual(n)[2],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
 function upd(o,k,val){o[k]=val;mark(cur);draw()}
 function go(v,n){view=v;if(n)cur=n;draw();scrollTo(0,0)}
@@ -67,45 +76,53 @@ const name=n=>new Date(iso(n)+'T12:00').toLocaleDateString('it',{weekday:'short'
 const last=()=>new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate(),days=()=>Array.from({length:last()},(_,i)=>i+1);
 function card(n){const g=D.d[n],c=g?calc(n,g):null,full=g&&intera(g);
  const b=el('button',{className:'day'+(fest(n)?' fest':'')+(iso(n)==oggi()?' today':''),onclick:()=>go('day',n)});
- const cell=(t,cls='',chip='')=>b.append(el('span',{className:cls},chip&&t?el('i',{className:chip,textContent:t}):t||''));
+ const C=(t,cls='',chip='')=>({t,el:el('span',{className:cls},chip&&t?el('i',{className:chip,textContent:t}):t||'')});
+ const riga=(...k)=>{if(k.some(x=>x.t))b.append(...k.map(x=>x.el))};
  const tipo=full?(g.a=='AL'?g.at||'Altro':A[g.a]):c?c.ass.map(z=>z.t+' '+hm(z.m)).join(' · '):'',ore=g&&g.i&&!full?g.i+' – '+g.f:'';
- cell(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b');cell([ore,tipo].filter(Boolean).join(' · '),'w6 dx b',tipo?'az':'');
- cell(c&&c.l?hm(c.l)+' ore':'','w4 b');const m=c?c.ass.reduce((v,z)=>v+z.m,0):0;
- b.append(el('span',{className:'w4 b'},c&&c.st?el('span',{className:'gr',textContent:'+'+hm(c.st)+' '}):'',m?el('span',{className:'re',textContent:'−'+hm(m)}):''));
- cell(c?pd(g,c):'','w4 dx');
- cell(g&&g.r?'REPERIBILE'+(g.x.length?' ('+g.x.length+')':''):'','w6','ar');
- cell(g&&!full?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx');
- RB.forEach((t,j)=>cell(g&&g.b.includes(j)?t:'','','blu'));
- b.append(el('span',{className:'km'},...(g?[g.ka&&g.ka+' km-aut',g.kn&&g.kn+' km-non']:[]).filter(Boolean).map(t=>el('i',{className:'blu',textContent:t}))));
- if(g&&g.n)cell(g.n,'w12 note');return b}
+ b.append(C(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b').el,C([ore,tipo].filter(Boolean).join(' · '),'w6 dx b',tipo?'az':'').el);
+ const m=c?c.ass.reduce((v,z)=>v+z.m,0):0,saldo=el('span',{className:'w4 b'},c&&c.st?el('span',{className:'gr',textContent:'+'+hm(c.st)+' '}):'',m?el('span',{className:'re',textContent:'−'+hm(m)}):'');
+ riga(C(c&&c.l?hm(c.l)+' ore':'','w4 b'),{t:c&&(c.st||m),el:saldo},C(c?pd(c):'','w4 dx'));
+ const k=g?g.x.length:0;
+ riga(C(g&&g.r?'REPERIBILE'+(k?' ('+k+')':''):k?'INTERVENTI ('+k+')':'','w6','ar'),C(g&&!full?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx'));
+ const v=RB.map((t,j)=>C(g&&g.b.includes(j)?t:'','','blu'));
+ const km=g?[g.ka&&g.ka+' km-aut',g.kn&&g.kn+' km-non'].filter(Boolean):[];
+ riga(...v.slice(0,4));riga(...v.slice(4),{t:km.length,el:el('span',{className:'km'},...km.map(t=>el('i',{className:'blu',textContent:t})))});
+ riga(C(g&&g.n,'w12 note'));return b}
 function fold(id,title,cls,...kids){return el('details',{id:'f'+id,className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
 function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c.ass.reduce((v,z)=>v+z.m,0);
- r.replaceChildren(el('span',{textContent:c.l?hm(c.l)+' ore':''}),el('span',{className:'gr',textContent:c.st?'+'+hm(c.st):''}),el('span',{className:'re',textContent:m?'−'+hm(m):''}),el('span',{textContent:pd(g,c)}));
- $('ass').replaceChildren(...c.ass.map(z=>{const q=g.q||{},o={v:['FA','VM'].includes(z.t)?z.t:'Altro'},set=v=>{g.q={...g.q,[z.k]:v};mark(cur)};
-  return row(el('span',{textContent:`Assente ${hm(z.x)}–${hm(z.y%1440)} (${hm(z.m)})`}),sel(o,'v',{FA:'FA',VM:'VM',Altro:'Altro'},()=>{set(o.v);live()}),
-   o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k],oninput:e=>set(e.target.value||'Altro')}))}))}
-function fasce(g){const l=g.p12||(g.p12=g.p2i?[[g.p2i,g.p2f]]:[]);
- return fold('s','Straordinario: PD13'+(l.length?' + PD12 ('+l.length+')':''),l.length?'mod':'',el('small',{textContent:'Tutto PD13, tranne le fasce PD12 indicate qui.'}),
-  ...l.map((x,j)=>row(clock(x,0,'PD12 dalle'),clock(x,1,'alle'),btn('Togliere',()=>{l.splice(j,1);mark(cur);draw()}))),
-  btn('Aggiungere fascia PD12',()=>upd(g,'p12',[...l,['','']])))}
+ r.replaceChildren(el('span',{textContent:c.l?hm(c.l)+' ore':''}),el('span',{className:'gr',textContent:c.st?'+'+hm(c.st):''}),el('span',{className:'re',textContent:m?'−'+hm(m):''}),el('span',{textContent:pd(c)}));
+ const box=$('ass');if(box)box.replaceChildren(...c.ass.map(z=>{const q=g.q||{},tipi={FA:'FA',VM:'VM',RC:'RC',Altro:'Altro'},o={v:tipi[z.t]?z.t:'Altro'},set=v=>{g.q={...g.q,[z.k]:v};mark(cur)};
+  return row(el('span',{textContent:`Assente ${hm(z.x)}–${hm(z.y%1440)} (${hm(z.m)})`}),sel(o,'v',tipi,()=>{set(o.v);live()}),
+   o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k]||'',oninput:e=>set(e.target.value||'Altro')}))}))}
 function day(a){const g=rec(cur),full=intera(g);
- a.append(row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
-  el('h3',{className:'tit'},'ORARIO',sel(g,'a',A,()=>{g.ah=0;mark(cur);draw()})),g.a=='AL'&&row(text(g,'at','Tipo di assenza','input')));
- if(!full)a.append(row(clock(g,'i','Inizio'),clock(g,'f','Fine')),row(btn('Orario solito',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})),el('div',{id:'res'}),el('div',{id:'ass'}),
-  fold('p',`Pausa: ${g.p?'sì':'no'} · Spostamento: ${g.s?'sì':'no'}`,!g.p||g.s?'mod':'',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null),fasce(g));
- a.append(el('h3',{textContent:'NOTE'}),text(g,'n','Note'),el('h3',{textContent:'RIMBORSI'}),
-  el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')),row(box(g,'r','Reperibile')));
- if(g.r)a.append(fold('r','Reperibilità: '+g.x.length+' interventi','or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Inizio'),clock(x,1,'Fine'),btn('Togliere',()=>{g.x.splice(j,1);mark(cur);draw()})),text(x,2,'Note intervento'))),btn('Aggiungere intervento',()=>upd(g,'x',[...g.x,['','','']]))));
+ const testa=[row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
+  el('h3',{className:'tit'},'ORARIO',box(g,'r','Reperibile'),assSel(cur))];
+ if(g.a=='AL')testa.push(row(text(g,'at','Tipo di assenza','input')));
+ a.append(...testa);
+ if(!full)a.append(row(clock(g,'i','Inizio'),clock(g,'f','Fine')),row(btn('Normale',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})));
+ a.append(el('div',{id:'res'}));
+ if(!full)a.append(el('div',{id:'ass'}),fold('p',`Pausa: ${g.p?'sì':'no'} · Spostamento: ${g.s?'sì':'no'}`,!g.p||g.s?'mod':'',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null));
+ a.append(el('h3',{textContent:'NOTE'}),text(g,'n','Note'));
+ if(g.x.length)a.append(fold('r','Interventi: '+g.x.length,'or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Dalle'),clock(x,1,'Alle'),sel(x,3,{11:'PD11',12:'PD12',13:'PD13'},()=>{x[3]=+x[3];mark(cur);live()}),btn('Togliere',()=>{g.x.splice(j,1);pulisci(g);mark(cur);draw()})),text(x,2,'Note intervento')))));
+ a.append(row(btn('+ Aggiungi intervento',()=>{open.add('r');upd(g,'x',[...g.x,['','','',11]])})));
+ if(!full||g.x.length)a.append(el('h3',{textContent:'RIMBORSI'}),el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')));
  live()}
+const P={dal:1,al:1,a:'',at:'',salta:1};
+function periodo(){const inp=(k,label)=>el('label',{},label+' ',el('input',{type:'date',min:iso(1),max:iso(last()),value:iso(P[k]),onchange:e=>{if(e.target.value.startsWith(D.m))P[k]=+e.target.value.slice(8)}}));
+ return el('div',{},row(inp('dal','Dal'),inp('al','Al'),sel(P,'a',A,draw),P.a=='AL'&&el('input',{placeholder:'Tipo di assenza',value:P.at,oninput:e=>P.at=e.target.value}),
+  btn('Applica',()=>{const n=days().filter(n=>n>=P.dal&&n<=P.al&&!(P.salta&&(fest(n)||new Date(iso(n)+'T12:00').getDay()==6)));
+   if(!n.length)return tg.showAlert('Nessun giorno nel periodo.');
+   chiedi(P.a&&n.some(k=>pieno(D.d[k])),'Cancellare orari e rimborsi dei giorni scelti? Gli interventi restano.',()=>{n.forEach(k=>assenza(k,P.a,P.at));draw()})},'on')),
+  el('label',{},el('input',{type:'checkbox',checked:!!P.salta,onchange:e=>P.salta=+e.target.checked}),' Salta sabato, domenica e festivi'))}
 function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTop:0,y=scrollY;
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren();
  if(view=='mese')a.append(row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))),
   el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'or':/^(PD|Straord)/.test(x)?'gr':''}))),...days().map(card));
  else if(view=='imp')settings(a);
- else if(view=='tab'){const t=el('table',{},el('tr',{},...['Giorno',...R,'Km aut.','Km non aut.','Assenza'].map(x=>el('th',{textContent:x}))));
-  for(const n of days()){const g=rec(n);
-   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),el('td',{},num(g,'ka','',n)),el('td',{},num(g,'kn','',n)),el('td',{},sel(g,'a',A,()=>{g.ah=0;mark(n)}))))}
+ else if(view=='tab'){a.append(periodo());const t=el('table',{},el('tr',{},...['Giorno',...R,'Km aut.','Km non aut.','Assenza'].map(x=>el('th',{textContent:x}))));
+  for(const n of days()){const g=rec(n),no=intera(g)&&!g.x.length;
+   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',disabled:no,checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),...['ka','kn'].map(k=>el('td',{},no?'':num(g,k,'',n))),el('td',{},assSel(n))))}
   a.append(el('div',{className:'t',id:'t'},t));$('t').scrollTo(sx,sy)}
  else day(a);
  if(view!='tab')scrollTo(0,y);badge()}
