@@ -8,7 +8,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 #save{font-size:20px}#n{display:inline-block;min-width:22px;font:bold 15px system-ui;margin-left:4px;padding:1px 3px;border-radius:6px}
 #n.warn{color:var(--or)}#n.bad{color:var(--re)}#n.over{background:var(--re);color:#fff}
 .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.on{background:var(--bl);color:#fff}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tiles b,.tag{padding:6px 8px;border-radius:8px;background:var(--box)}
+.gi{color:#e6b800}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tiles b,.tag{padding:6px 8px;border-radius:8px;background:var(--box)}
 .tag{display:inline-block;padding:2px 7px;font-size:13px}.gr{color:var(--gr)}.re{color:var(--re)}.or{background:#f08c0033!important;border-color:var(--or)!important}.bl{background:#1c7ed633!important}
  .day{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;width:100%;margin:6px 0;padding:10px;background:var(--box);text-align:left;font-size:14px}
 .day>span{grid-column:span 3;min-height:22px;white-space:nowrap;overflow:hidden}
@@ -33,7 +33,7 @@ dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:
 </style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'--assenze',FE:'FE',PE:'FA',MA:'M',RC:'RC',AL:'Altro'};
-let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
+let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set(['mm']);
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(x=>x!=null&&x!==false));return e}
 const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls});
 const pad=n=>String(n).padStart(2,'0'),iso=n=>D.m+'-'+pad(n),hm=m=>Math.floor(m/60)+':'+pad(m%60),mi=s=>{const[h,m]=s.split(':');return h*60+ +m};
@@ -121,7 +121,7 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren();
  if(view=='mese')a.append(row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))),
-  el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'re':/^(PD|Straord)/.test(x)?'gr':''}))),...days().map(card));
+  ...[['mm','mese',new Date(D.m+'-15').toLocaleDateString('it',{month:'long'}).toUpperCase()],['aa','anno','ANNO '+D.m.slice(0,4)]].map(([id,k,t])=>fold(id,t,'',el('div',{className:'tiles'},...D.tot[k].map(([x,c])=>el('b',{textContent:x,className:c}))))),...days().map(card));
  else if(view=='imp')settings(a);
  else if(view=='tab'){a.append(periodo());const t=el('table',{},el('tr',{},...['Giorno','Reperibilità',...R,'Km aut.','Km non aut.','Assenza'].map((x,j)=>el('th',{textContent:x,className:j==1?'rep':''}))));
   for(const n of days()){const g=rec(n),no=intera(g)&&!g.x.length;
@@ -131,12 +131,15 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
  if(view!='tab')scrollTo(0,y);badge()}
 function settings(a){const s={...D.s,...S};
  const set=(k,v)=>{(S||(S={dal:oggi()}))[k]=v;changed=true;badge()};
- const inp=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:s[k],step:'any',style:type=='number'?'width:80px':'',oninput:e=>set(k,type=='number'?+e.target.value:e.target.value)})));
+ const inp=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:s[k]??'',step:'any',style:type=='number'?'width:80px':'',oninput:e=>{const v=e.target.value;set(k,type=='number'&&v!==''?+v:v)}})));
+ const res=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:S?.[k]??'',step:'any',style:type=='number'?'width:80px':'',oninput:e=>set(k,e.target.value)})));
  const flag=(k,label)=>row(el('label',{},el('input',{type:'checkbox',checked:!!s[k],onchange:e=>set(k,+e.target.checked)}),' '+label));
- a.append(inp('inizio','Orario: inizio','time'),inp('fine','Orario: fine','time'),flag('fless','Orario flessibile'),inp('pausa','Durata pausa','time'),inp('n_inizio','Notte: dalle','time'),inp('n_fine','Notte: alle','time'),
-  ...R.map((t,j)=>inp('t'+j,t+' €')),inp('km_aut','Km aut. €'),inp('km_non','Km non aut. €'),inp('ferie','Ferie annue (giorni)'),inp('perm_gg','Permessi annui (giorni)'),inp('giorno','Durata di un giorno','time'),inp('pd13_max','PD13 massimo (ore/anno)'),
-  inp('patrono','Santo patrono (GG/MM)','text'),inp('prom','Promemoria alle (vuoto = spento)','time'),flag('weekend','Sabato, domenica e festivi: tutto straordinario'),
-  el('h3',{textContent:'Applica le modifiche dal giorno'}),el('input',{type:'date',value:S?S.dal:oggi(),oninput:e=>{(S||(S={})).dal=e.target.value}}))}
+ a.append(el('h3',{textContent:'Applica le modifiche dal giorno'}),el('input',{type:'date',value:S?S.dal:oggi(),oninput:e=>{(S||(S={})).dal=e.target.value}}),
+  fold('o','Orari','',inp('inizio','Inizio','time'),inp('fine','Fine','time'),flag('fless','Orario flessibile'),inp('pausa','Durata pausa','time'),inp('n_inizio','Notte: dalle','time'),inp('n_fine','Notte: alle','time'),inp('giorno','Durata di un giorno','time')),
+  fold('q','Rimborsi','',...R.map((t,j)=>inp('t'+j,t+' €')),inp('km_aut','Km aut. €'),inp('km_non','Km non aut. €')),
+  fold('u','Altro','',inp('ferie','Ferie annue (giorni)'),inp('perm_gg','Permessi annui (giorni)'),inp('pd13_giallo','PD13: giallo oltre (ore)'),inp('pd13_max','PD13: rosso oltre (ore)'),inp('patrono','Santo patrono (GG/MM)','text'),flag('weekend','Sabato, domenica e festivi: tutto straordinario'),
+   el('h3',{textContent:'Residui anno precedente (A.P.)'}),el('small',{textContent:'Compilare solo per inserire o correggere: il valore sostituisce quello in uso, per l’anno della data in alto.'}),res('ferie_ap',`Ferie residue (ora ${D.ap[0]}: ${D.ap[1]})`),res('fa_ap_g',`FA residue: giorni (ora ${D.ap[0]}: ${D.ap[2]})`),res('fa_ap_o','FA residue: ore e minuti','time')),
+  fold('z','Notifiche','',flag('prom_on','Promemoria giornaliero'),inp('prom','Alle','time'),flag('excel_on','Excel mensile automatico')))}
 $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna modifica.');
  if(used()>1)return tg.showAlert('Troppi dati per un solo invio: annullare le ultime modifiche (per esempio note lunghe), salvare e poi ripeterle.');
  tg.sendData(payload())};
