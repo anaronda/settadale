@@ -17,7 +17,9 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify
 .day>.note{min-height:0;max-height:36px;white-space:normal;font-size:13px;opacity:.75}
  .day>.km i{display:table;margin-bottom:2px}.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.g4 button{font-size:12px;padding:8px 2px}
-.mod{border-color:var(--or);background:#f08c0033}#res{display:flex;gap:14px;font-weight:bold;margin:8px 0}
+.mod,.vio{border-color:#9c5fd6!important;background:#9c5fd633!important}.vt{color:#9c5fd6;font-weight:bold}
+.int{border:1px solid;border-radius:8px;padding:6px;margin:8px 0}
+tr td.rep,th.rep{background:linear-gradient(#f08c0045,#f08c0045),var(--bg)!important}#res{display:flex;gap:14px;font-weight:bold;margin:8px 0}
 .fest{background:linear-gradient(90deg,#e0313155,#e0313112)!important}.today{border:2px solid var(--bl)}
 h3{margin:16px 0 4px;border-bottom:2px solid var(--line)}textarea{width:100%;box-sizing:border-box}
 details{border:1px solid var(--line);border-radius:8px;padding:8px;margin:10px 0}summary{font-weight:bold}
@@ -63,6 +65,7 @@ const pieno=g=>g&&(g.i||g.b.length||g.ka||g.kn);
 function chiedi(serve,msg,si){serve?tg.showConfirm(msg,ok=>ok?si():draw()):si()}
 function assenza(n,code,testo){const g=rec(n);Object.assign(g,{a:code,ah:0});if(code=='AL'&&testo!=null)g.at=testo;pulisci(g);mark(n)}
 function scegli(n,code){chiedi(code&&pieno(rec(n)),'Cancellare orari e rimborsi del giorno? Gli interventi restano.',()=>{assenza(n,code);draw()})}
+function reper(n,e){const g=rec(n);if(!e.target.checked&&g.x.some(x=>x[3]==11)){e.target.checked=true;return tg.showAlert('Prima eliminare gli interventi PD11 del giorno, o cambiarne il codice.')}g.r=+e.target.checked;mark(n);if(view=='day')draw()}
 function assSel(n){const o={v:rec(n).a};return sel(o,'v',A,()=>scegli(n,o.v))}
 function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:usual(n)[1],sf:usual(n)[2],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
 function upd(o,k,val){o[k]=val;mark(cur);draw()}
@@ -82,12 +85,12 @@ function card(n){const g=D.d[n],c=g?calc(n,g):null,full=g&&intera(g);
  b.append(C(name(n)+(D.h[n]?' · '+D.h[n]:''),'w6 b').el,C([ore,tipo].filter(Boolean).join(' · '),'w6 dx b',tipo?'az':'').el);
  const m=c?c.ass.reduce((v,z)=>v+z.m,0):0,saldo=el('span',{className:'w4 b'},c&&c.st?el('span',{className:'gr',textContent:'+'+hm(c.st)+' '}):'',m?el('span',{className:'re',textContent:'−'+hm(m)}):'');
  riga(C(c&&c.l?hm(c.l)+' ore':'','w4 b'),{t:c&&(c.st||m),el:saldo},C(c?pd(c):'','w4 dx'));
- const k=g?g.x.length:0;
- riga(C(g&&g.r?'REPERIBILE'+(k?' ('+k+')':''):k?'INTERVENTI ('+k+')':'','w6','ar'),C(g&&!full?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx'));
+ const k=g?g.x.filter(x=>x[3]==11).length:0,altri=g?g.x.length-k:0;
+ riga(C(g&&g.r?'REPERIBILE'+(k?' ('+k+')':''):'','w6','ar'),C(g&&!full?[g.i&&!g.p&&'NO PAUSA',g.s&&'SPOST. '+g.si+'-'+g.sf].filter(Boolean).join(' · '):'','w6 dx'));
  const v=RB.map((t,j)=>C(g&&g.b.includes(j)?t:'','','blu'));
  const km=g?[g.ka&&g.ka+' km-aut',g.kn&&g.kn+' km-non'].filter(Boolean):[];
  riga(...v.slice(0,4));riga(...v.slice(4),{t:km.length,el:el('span',{className:'km'},...km.map(t=>el('i',{className:'blu',textContent:t})))});
- riga(C(g&&g.n,'w12 note'));return b}
+ riga({t:altri||g&&g.n,el:el('span',{className:'w12 note'},altri?el('b',{className:'vt',textContent:'+ '+altri+(altri>1?' interventi ':' intervento ')}):'',g&&g.n||'')});return b}
 function fold(id,title,cls,...kids){return el('details',{id:'f'+id,className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
 function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c.ass.reduce((v,z)=>v+z.m,0);
  r.replaceChildren(el('span',{textContent:c.l?hm(c.l)+' ore':''}),el('span',{className:'gr',textContent:c.st?'+'+hm(c.st):''}),el('span',{className:'re',textContent:m?'−'+hm(m):''}),el('span',{textContent:pd(c)}));
@@ -96,15 +99,15 @@ function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c
    o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k]||'',oninput:e=>set(e.target.value||'Altro')}))}))}
 function day(a){const g=rec(cur),full=intera(g);
  const testa=[row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
-  el('h3',{className:'tit'},'ORARIO',box(g,'r','Reperibile'),assSel(cur))];
+  el('h3',{className:'tit'},'ORARIO',el('label',{},el('input',{type:'checkbox',checked:!!g.r,onchange:e=>reper(cur,e)}),' Reperibile'),assSel(cur))];
  if(g.a=='AL')testa.push(row(text(g,'at','Tipo di assenza','input')));
  a.append(...testa);
  if(!full)a.append(row(clock(g,'i','Inizio'),clock(g,'f','Fine')),row(btn('Normale',()=>{g.i=usual(cur)[1];upd(g,'f',usual(cur)[2])})));
  a.append(el('div',{id:'res'}));
  if(!full)a.append(el('div',{id:'ass'}),fold('p',`Pausa: ${g.p?'sì':'no'} · Spostamento: ${g.s?'sì':'no'}`,!g.p||g.s?'mod':'',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null));
  a.append(el('h3',{textContent:'NOTE'}),text(g,'n','Note'));
- if(g.x.length)a.append(fold('r','Interventi: '+g.x.length,'or',...g.x.map((x,j)=>el('div',{},row(clock(x,0,'Dalle'),clock(x,1,'Alle'),sel(x,3,{11:'PD11',12:'PD12',13:'PD13'},()=>{x[3]=+x[3];mark(cur);live()}),btn('Togliere',()=>{g.x.splice(j,1);pulisci(g);mark(cur);draw()})),text(x,2,'Note intervento')))));
- a.append(row(btn('+ Aggiungi intervento',()=>{open.add('r');upd(g,'x',[...g.x,['','','',11]])})));
+ if(g.x.length)a.append(fold('r','Interventi: '+g.x.length,'',...g.x.map((x,j)=>el('div',{className:'int '+(x[3]==11?'or':'vio')},row(clock(x,0,'Dalle'),clock(x,1,'Alle'),sel(x,3,g.r?{11:'PD11',12:'PD12',13:'PD13'}:{12:'PD12',13:'PD13'},()=>{x[3]=+x[3];mark(cur);draw()}),btn('Togliere',()=>{g.x.splice(j,1);pulisci(g);mark(cur);draw()})),text(x,2,'Note intervento')))));
+ a.append(row(btn('+ Aggiungi intervento',()=>{open.add('r');upd(g,'x',[...g.x,['','','',g.r?11:13]])})));
  if(!full||g.x.length)a.append(el('h3',{textContent:'RIMBORSI'}),el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')));
  live()}
 const P={dal:1,al:1,a:'',at:'',salta:1};
@@ -118,11 +121,11 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren();
  if(view=='mese')a.append(row(el('b',{textContent:new Date(D.m+'-15').toLocaleDateString('it',{month:'long',year:'numeric'}).toUpperCase()}),btn('Tabella',()=>go('tab')),btn('Impostazioni',()=>go('imp'))),
-  el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'or':/^(PD|Straord)/.test(x)?'gr':''}))),...days().map(card));
+  el('div',{className:'tiles'},...D.tot.split(' | ').map(x=>el('b',{textContent:x,className:x.includes('⚠')?'re':/^(PD|Straord)/.test(x)?'gr':''}))),...days().map(card));
  else if(view=='imp')settings(a);
- else if(view=='tab'){a.append(periodo());const t=el('table',{},el('tr',{},...['Giorno',...R,'Km aut.','Km non aut.','Assenza'].map(x=>el('th',{textContent:x}))));
+ else if(view=='tab'){a.append(periodo());const t=el('table',{},el('tr',{},...['Giorno','Reperibilità',...R,'Km aut.','Km non aut.','Assenza'].map((x,j)=>el('th',{textContent:x,className:j==1?'rep':''}))));
   for(const n of days()){const g=rec(n),no=intera(g)&&!g.x.length;
-   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',disabled:no,checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),...['ka','kn'].map(k=>el('td',{},no?'':num(g,k,'',n))),el('td',{},assSel(n))))}
+   t.append(el('tr',{className:fest(n)?'fest':''},el('td',{textContent:name(n)}),el('td',{className:'rep'},el('input',{type:'checkbox',checked:!!g.r,onchange:e=>reper(n,e)})),...R.map((_,j)=>el('td',{},el('input',{type:'checkbox',disabled:no,checked:g.b.includes(j),onchange:e=>{g.b=g.b.filter(x=>x!=j);if(e.target.checked)g.b.push(j);mark(n)}}))),...['ka','kn'].map(k=>el('td',{},no?'':num(g,k,'',n))),el('td',{},assSel(n))))}
   a.append(el('div',{className:'t',id:'t'},t));$('t').scrollTo(sx,sy)}
  else day(a);
  if(view!='tab')scrollTo(0,y);badge()}
