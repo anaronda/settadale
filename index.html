@@ -147,6 +147,6 @@ $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna mod
 (async()=>{try{const q=new URLSearchParams(location.hash.slice(1)).get('d'),bin=Uint8Array.from(atob(q.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  for(const g of Object.values(D.d))if(g.a=='PE'&&g.ah){g.a='';g.ah=0}
- $('h').textContent=`SETTADAŁE ${D.m.slice(5)}/${D.m.slice(0,4)}`;tg.ready();tg.expand();tg.BackButton.onClick(()=>go('mese'));draw()}
+ $('h').textContent=`SETTADAŁE - ${D.m.slice(5)}/${D.m.slice(0,4)}`;tg.ready();tg.expand();tg.BackButton.onClick(()=>go('mese'));draw()}
  catch(e){$('a').textContent='Aprire la pagina dal pulsante del bot su Telegram. Se è già così, aggiornare bot.py.';$('save').remove()}})();
 </script>
