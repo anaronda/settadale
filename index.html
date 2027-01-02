@@ -30,7 +30,7 @@ th{position:sticky;top:0;background:var(--box);z-index:2}td:first-child{position
 tr:focus-within td{border-bottom:3px solid var(--bl)}input[type=checkbox]{width:22px;height:22px}
 dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:12px}
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
-</style><body><header><b>SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
+</style><body><header><b id="h">SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'--assenze',FE:'FE',PE:'FA',MA:'M',RC:'RC',AL:'Altro'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
@@ -98,7 +98,7 @@ function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c
   return row(el('span',{textContent:`Assente ${hm(z.x)}–${hm(z.y%1440)} (${hm(z.m)})`}),sel(o,'v',tipi,()=>{set(o.v);live()}),
    o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k]||'',oninput:e=>set(e.target.value||'Altro')}))}))}
 function day(a){const g=rec(cur),full=intera(g);
- const testa=[row(cur>1&&btn('◀',()=>go('day',cur-1)),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}),cur<last()&&btn('▶',()=>go('day',cur+1))),
+ const testa=[fisso(row(el('button',{textContent:'◀',disabled:cur==1,onclick:()=>go('day',cur-1)}),el('button',{textContent:'▶',disabled:cur==last(),onclick:()=>go('day',cur+1)}),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}))),
   el('h3',{className:'tit'},'ORARIO',el('label',{},el('input',{type:'checkbox',checked:!!g.r,onchange:e=>reper(cur,e)}),' Reperibile'),assSel(cur))];
  if(g.a=='AL')testa.push(row(text(g,'at','Tipo di assenza','input')));
  a.append(...testa);
@@ -106,7 +106,7 @@ function day(a){const g=rec(cur),full=intera(g);
  a.append(el('div',{id:'res'}));
  if(!full)a.append(el('div',{id:'ass'}),fold('p',`Pausa: ${g.p?'sì':'no'} · Spostamento: ${g.s?'sì':'no'}`,!g.p||g.s?'mod':'',row(box(g,'p','Pausa pranzo'),box(g,'s','Spostamento')),g.s?row(clock(g,'si','Dalle'),clock(g,'sf','Alle')):null));
  a.append(el('h3',{textContent:'NOTE'}),text(g,'n','Note'));
- if(g.x.length)a.append(fold('r','Interventi: '+g.x.length,'',...g.x.map((x,j)=>el('div',{className:'int '+(x[3]==11?'or':'vio')},row(clock(x,0,'Dalle'),clock(x,1,'Alle'),sel(x,3,g.r?{11:'PD11',12:'PD12',13:'PD13'}:{12:'PD12',13:'PD13'},()=>{x[3]=+x[3];mark(cur);draw()}),btn('Togliere',()=>{g.x.splice(j,1);pulisci(g);mark(cur);draw()})),text(x,2,'Note intervento')))));
+ if(g.x.length)a.append(fold('r','Interventi: '+g.x.length,g.x.some(x=>x[3]==11)?'or':'vio',...g.x.map((x,j)=>el('div',{className:'int '+(x[3]==11?'or':'vio')},row(clock(x,0,'Dalle'),clock(x,1,'Alle'),sel(x,3,g.r?{11:'PD11',12:'PD12',13:'PD13'}:{12:'PD12',13:'PD13'},()=>{x[3]=+x[3];mark(cur);draw()}),btn('Togliere',()=>{g.x.splice(j,1);pulisci(g);mark(cur);draw()})),text(x,2,'Note intervento')))));
  a.append(row(btn('+ Aggiungi intervento',()=>{open.add('r');upd(g,'x',[...g.x,['','','',g.r?11:13]])})));
  if(!full||g.x.length)a.append(el('h3',{textContent:'RIMBORSI'}),el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')));
  live()}
@@ -147,6 +147,6 @@ $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna mod
 (async()=>{try{const q=new URLSearchParams(location.hash.slice(1)).get('d'),bin=Uint8Array.from(atob(q.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  for(const g of Object.values(D.d))if(g.a=='PE'&&g.ah){g.a='';g.ah=0}
- tg.ready();tg.expand();tg.BackButton.onClick(()=>go('mese'));draw()}
+ $('h').textContent=`SETTADAŁE ${D.m.slice(5)}/${D.m.slice(0,4)}`;tg.ready();tg.expand();tg.BackButton.onClick(()=>go('mese'));draw()}
  catch(e){$('a').textContent='Aprire la pagina dal pulsante del bot su Telegram. Se è già così, aggiornare bot.py.';$('save').remove()}})();
 </script>
