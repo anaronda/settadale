@@ -1,6 +1,7 @@
 <!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SETTADAŁE</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+/* ASPETTO: colori, schede, tabella e barre fisse */
 :root{--bg:var(--tg-theme-bg-color,#fff);--fg:var(--tg-theme-text-color,#17232b);--box:var(--tg-theme-secondary-bg-color,#eef1f3);--line:#8886;--or:#f08c00;--gr:#1e9e4a;--re:#e03131;--bl:#1c7ed6}
 body{margin:0;padding:0 10px 30px;background:var(--bg);color:var(--fg);font:15px system-ui}
 button,input,select,textarea{font:inherit;color:inherit;background:var(--box);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%}
@@ -28,20 +29,23 @@ td,th{padding:8px;border-right:1px solid var(--line);border-bottom:1px solid var
 tr:nth-child(odd) td{background:var(--box)}tr.fest td{background:linear-gradient(#e0313140,#e0313140),var(--bg)!important}
 th{position:sticky;top:0;background:var(--box);z-index:2}td:first-child{position:sticky;left:0;z-index:1;font-weight:bold}th:first-child{left:0;z-index:3}
 tr:focus-within td{border-bottom:3px solid var(--bl)}input[type=checkbox]{width:22px;height:22px}
-dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:12px}
-#dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
 </style><body><header><b id="h">SETTADAŁE -</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
+ // VARIABILI E NOMI DELLE VOCI
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'--assenze',FE:'FE',PE:'FA',MA:'M',RC:'RC',AL:'Altro'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
+ // Funzioni di base per creare elementi e pulsanti
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids.filter(x=>x!=null&&x!==false));return e}
 const row=(...k)=>el('div',{className:'r'},...k),btn=(t,f,cls='')=>el('button',{textContent:t,onclick:f,className:cls});
+ // Conversioni di date e orari
 const pad=n=>String(n).padStart(2,'0'),iso=n=>D.m+'-'+pad(n),hm=m=>Math.floor(m/60)+':'+pad(m%60),mi=s=>{const[h,m]=s.split(':');return h*60+ +m};
 const oggi=()=>new Date().toLocaleDateString('sv');
+ // Dati da inviare al bot e contatore delle modifiche
 const payload=()=>{const p={m:D.m};if(dirty.size)p.g=Object.fromEntries([...dirty].map(n=>[n,D.d[n]]));if(changed)p.s=S;return JSON.stringify(p)};
 const used=()=>new Blob([payload()]).size/4096;
 function badge(){const k=dirty.size+(changed?1:0),u=used(),n=$('n');n.textContent=k;n.className=!k?'':u>1?'over':u>=.9?'bad':u>=.7?'warn':'';k?tg.enableClosingConfirmation():tg.disableClosingConfirmation()}
 function mark(n){dirty.add(+n);badge()}
+ // Impostazioni valide nel giorno e riconoscimento dei festivi
 const usual=n=>D.o.filter(x=>x[0]<=iso(n)).pop();
 const fest=n=>D.h[n]||new Date(iso(n)+'T12:00').getDay()==0;
 const intera=g=>g.a&&!(g.a=='PE'&&g.ah);
@@ -60,6 +64,7 @@ function calc(n,g){const[,oi,of,pa,fl,we]=usual(n);let l=0,st=0,ass=[],s=0,e=0,a
   pd[13]-=cambia;pd[k]+=cambia+fuori;st+=fuori;l+=fuori}
  return{l,st,ass,pd}}
 const pd=c=>Object.keys(c.pd).filter(k=>c.pd[k]).map(k=>'PD'+k).join(' · ');
+ // Assenze: azzerare i dati, chiedere conferma, controllare la reperibilità
 function pulisci(g){if(!intera(g))return;Object.assign(g,{i:'',f:'',s:0,p:1,q:{}});if(!g.x.length)Object.assign(g,{b:[],ka:0,kn:0})}
 const pieno=g=>g&&(g.i||g.b.length||g.ka||g.kn);
 function chiedi(serve,msg,si){serve?tg.showConfirm(msg,ok=>ok?si():draw()):si()}
@@ -67,6 +72,7 @@ function assenza(n,code,testo){const g=rec(n);Object.assign(g,{a:code,ah:0});if(
 function scegli(n,code){chiedi(code&&pieno(rec(n)),'Cancellare orari e rimborsi del giorno? Gli interventi restano.',()=>{assenza(n,code);draw()})}
 function reper(n,e){const g=rec(n);if(!e.target.checked&&g.x.some(x=>x[3]==11)){e.target.checked=true;return tg.showAlert('Prima eliminare gli interventi PD11 del giorno, o cambiarne il codice.')}g.r=+e.target.checked;mark(n);if(view=='day')draw()}
 function assSel(n){const o={v:rec(n).a};return sel(o,'v',A,()=>scegli(n,o.v))}
+ // Creare un giorno vuoto e gestire i campi di inserimento
 function rec(n){return D.d[n]||(D.d[n]={v:0,i:'',f:'',p:1,s:0,si:usual(n)[1],sf:usual(n)[2],t:13,n:'',r:0,x:[],b:[],ka:0,kn:0,a:'',ah:0})}
 function upd(o,k,val){o[k]=val;mark(cur);draw()}
 function go(v,n){view=v;if(n)cur=n;draw();scrollTo(0,0)}
@@ -77,6 +83,7 @@ const text=(o,k,t,tag='textarea')=>el(tag,{placeholder:t,value:o[k]||'',oninput:
 const clock=(o,k,label)=>el('label',{},label+' ',el('input',{type:'time',value:o[k]||'',oninput:e=>{o[k]=e.target.value;mark(cur);live()}}));
 const name=n=>new Date(iso(n)+'T12:00').toLocaleDateString('it',{weekday:'short',day:'numeric'}).toUpperCase();
 const last=()=>new Date(+D.m.slice(0,4),+D.m.slice(5),0).getDate(),days=()=>Array.from({length:last()},(_,i)=>i+1);
+ // Disegnare la scheda di un giorno nella vista mese
 function card(n){const g=D.d[n],c=g?calc(n,g):null,full=g&&intera(g);
  const b=el('button',{className:'day'+(fest(n)?' fest':'')+(iso(n)==oggi()?' today':''),onclick:()=>go('day',n)});
  const C=(t,cls='',chip='')=>({t,el:el('span',{className:cls},chip&&t?el('i',{className:chip,textContent:t}):t||'')});
@@ -91,12 +98,15 @@ function card(n){const g=D.d[n],c=g?calc(n,g):null,full=g&&intera(g);
  const km=g?[g.ka&&g.ka+' km-aut',g.kn&&g.kn+' km-non'].filter(Boolean):[];
  riga(...v.slice(0,4));riga(...v.slice(4),{t:km.length,el:el('span',{className:'km'},...km.map(t=>el('i',{className:'blu',textContent:t})))});
  riga({t:altri||g&&g.n,el:el('span',{className:'w12 note'},altri?el('b',{className:'vt',textContent:'+ '+altri+(altri>1?' interventi ':' intervento ')}):'',g&&g.n||'')});return b}
+ // Creare una tendina
 function fold(id,title,cls,...kids){return el('details',{id:'f'+id,className:cls,open:open.has(id),ontoggle:e=>e.target.open?open.add(id):open.delete(id)},el('summary',{textContent:title}),...kids)}
+ // Aggiornare subito ore, saldo e assenze mentre si scrive
 function live(){const g=D.d[cur],r=$('res');if(!r)return;const c=calc(cur,g),m=c.ass.reduce((v,z)=>v+z.m,0);
  r.replaceChildren(el('span',{textContent:c.l?hm(c.l)+' ore':''}),el('span',{className:'gr',textContent:c.st?'+'+hm(c.st):''}),el('span',{className:'re',textContent:m?'−'+hm(m):''}),el('span',{textContent:pd(c)}));
  const box=$('ass');if(box)box.replaceChildren(...c.ass.map(z=>{const q=g.q||{},tipi={FA:'FA',VM:'VM',RC:'RC',Altro:'Altro'},o={v:tipi[z.t]?z.t:'Altro'},set=v=>{g.q={...g.q,[z.k]:v};mark(cur)};
   return row(el('span',{textContent:`Assente ${hm(z.x)}–${hm(z.y%1440)} (${hm(z.m)})`}),sel(o,'v',tipi,()=>{set(o.v);live()}),
    o.v=='Altro'&&el('input',{placeholder:'Scrivere il motivo',value:q[z.k]=='Altro'?'':q[z.k]||'',oninput:e=>set(e.target.value||'Altro')}))}))}
+ // Disegnare la pagina del giorno
 function day(a){const g=rec(cur),full=intera(g);
  const testa=[fisso(row(el('button',{textContent:'◀',disabled:cur==1,onclick:()=>go('day',cur-1)}),el('button',{textContent:'▶',disabled:cur==last(),onclick:()=>go('day',cur+1)}),el('b',{textContent:name(cur)+(D.h[cur]?' · '+D.h[cur]:''),className:fest(cur)?'re':''}))),
   el('h3',{className:'tit'},'ORARIO',el('label',{},el('input',{type:'checkbox',checked:!!g.r,onchange:e=>reper(cur,e)}),' Reperibile'),assSel(cur))];
@@ -110,6 +120,7 @@ function day(a){const g=rec(cur),full=intera(g);
  a.append(row(btn('+ Aggiungi intervento',()=>{open.add('r');upd(g,'x',[...g.x,['','','',g.r?11:13]])})));
  if(!full||g.x.length)a.append(el('h3',{textContent:'RIMBORSI'}),el('div',{className:'g4'},...RB.map((t,j)=>btn(t,()=>upd(g,'b',g.b.includes(j)?g.b.filter(x=>x!=j):[...g.b,j]),g.b.includes(j)?'on':''))),row(num(g,'ka','Km aut.'),num(g,'kn','Km non aut.')));
  live()}
+ // Inserire un'assenza su più giorni (tabella)
 const P={dal:1,al:1,a:'',at:'',salta:1};
 function periodo(){const inp=(k,label)=>el('label',{},label+' ',el('input',{type:'date',min:iso(1),max:iso(last()),value:iso(P[k]),onchange:e=>{if(e.target.value.startsWith(D.m))P[k]=+e.target.value.slice(8)}}));
  return el('div',{},row(inp('dal','Dal'),inp('al','Al'),sel(P,'a',A,draw),P.a=='AL'&&el('input',{placeholder:'Tipo di assenza',value:P.at,oninput:e=>P.at=e.target.value}),
@@ -117,7 +128,9 @@ function periodo(){const inp=(k,label)=>el('label',{},label+' ',el('input',{type
    if(!n.length)return tg.showAlert('Nessun giorno nel periodo.');
    chiedi(P.a&&n.some(k=>pieno(D.d[k])),'Cancellare orari e rimborsi dei giorni scelti? Gli interventi restano.',()=>{n.forEach(k=>assenza(k,P.a,P.at));draw()})},'on')),
   el('label',{},el('input',{type:'checkbox',checked:!!P.salta,onchange:e=>P.salta=+e.target.checked}),' Salta sabato, domenica e festivi'))}
+ // Tenere una barra fissa in alto
 const fisso=(...k)=>{const d=el('div',{className:'fisso'},...k);d.style.top=document.querySelector('header').offsetHeight+'px';return d};
+ // Mostrare la schermata scelta: mese, giorno, tabella o impostazioni
 function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTop:0,y=scrollY;
  view=='mese'?tg.BackButton.hide():tg.BackButton.show();
  a.replaceChildren();
@@ -130,6 +143,7 @@ function draw(){const a=$('a'),t0=$('t'),sx=t0?t0.scrollLeft:0,sy=t0?t0.scrollTo
   a.append(el('div',{className:'t',id:'t'},t));$('t').scrollTo(sx,sy)}
  else day(a);
  if(view!='tab')scrollTo(0,y);badge()}
+ // Disegnare la schermata Impostazioni
 function settings(a){const s={...D.s,...S};
  const set=(k,v)=>{(S||(S={dal:oggi()}))[k]=v;changed=true;badge()};
  const inp=(k,label,type='number')=>row(el('label',{},label+' ',el('input',{type,value:s[k]??'',step:'any',style:type=='number'?'width:80px':'',oninput:e=>{const v=e.target.value;set(k,type=='number'&&v!==''?+v:v)}})));
@@ -141,9 +155,11 @@ function settings(a){const s={...D.s,...S};
   fold('u','Altro','',inp('ferie','Ferie annue (giorni)'),inp('perm_gg','Permessi annui (giorni)'),inp('pd13_giallo','PD13: giallo oltre (ore)'),inp('pd13_max','PD13: rosso oltre (ore)'),inp('patrono','Santo patrono (GG/MM)','text'),flag('weekend','Sabato, domenica e festivi: tutto straordinario'),
    el('h3',{textContent:'Residui anno precedente (A.P.)'}),el('small',{textContent:'Compilare solo per inserire o correggere: il valore sostituisce quello in uso, per l’anno della data in alto.'}),res('ferie_ap',`Ferie residue (ora ${D.ap[0]}: ${D.ap[1]})`),res('fa_ap_g',`FA residue: giorni (ora ${D.ap[0]}: ${D.ap[2]})`),res('fa_ap_o','FA residue: ore e minuti','time')),
   fold('z','Notifiche','',flag('prom_on','Promemoria giornaliero'),inp('prom','Alle','time'),flag('excel_on','Excel mensile automatico')))}
+ // Salvare: inviare le modifiche al bot
 $('save').onclick=()=>{if(!dirty.size&&!changed)return tg.showAlert('Nessuna modifica.');
  if(used()>1)return tg.showAlert('Troppi dati per un solo invio: annullare le ultime modifiche (per esempio note lunghe), salvare e poi ripeterle.');
  tg.sendData(payload())};
+ // AVVIO: leggere i dati dal link e mostrare il mese
 (async()=>{try{const q=new URLSearchParams(location.hash.slice(1)).get('d'),bin=Uint8Array.from(atob(q.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
  D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  for(const g of Object.values(D.d))if(g.a=='PE'&&g.ah){g.a='';g.ah=0}
