@@ -30,7 +30,7 @@ th{position:sticky;top:0;background:var(--box);z-index:2}td:first-child{position
 tr:focus-within td{border-bottom:3px solid var(--bl)}input[type=checkbox]{width:22px;height:22px}
 dialog{background:var(--bg);color:var(--fg);border:0;border-radius:16px;padding:12px}
 #dial{position:relative;width:260px;height:260px}#dial button{position:absolute;width:36px;height:36px;padding:0;border-radius:50%}
-</style><body><header><b id="h">SETTADAŁE</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
+</style><body><header><b id="h">SETTADAŁE -</b><button id="save" title="Salvare">💾<span id="n">0</span></button></header><div id="a"></div>
 <script>
 const tg=Telegram.WebApp,$=id=>document.getElementById(id),R=['Colazione','Pranzo','Extra mensa','Cena','Guida','Guida >150','Piccole spese'],RB=['Colaz.','Pranzo','Extra m.','Cena','Guida','G. >150','Pc. spese'],A={'':'--assenze',FE:'FE',PE:'FA',MA:'M',RC:'RC',AL:'Altro'};
 let D,view='mese',cur,S,changed=false;const dirty=new Set,open=new Set;
